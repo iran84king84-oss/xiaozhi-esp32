@@ -174,14 +174,11 @@ private:
         timer_args.name = "touch_taps";
         ESP_ERROR_CHECK(esp_timer_create(&timer_args, &tap_timer_));
 
-        // بعد از ۳ ثانیه چشم‌ها به حالت عادی برمی‌گردند (فقط اگر دستگاه بیکار باشد،
-        // تا وسط صحبت کردن یا گوش دادن حالت چشم را خراب نکند)
+        // بعد از ۳ ثانیه چشم‌ها در هر وضعیتی به حالت عادی برمی‌گردند
         esp_timer_create_args_t revert_args = {};
         revert_args.callback = [](void* arg) {
             auto self = static_cast<CompactWifiBoard*>(arg);
-            if (Application::GetInstance().GetDeviceState() == kDeviceStateIdle) {
-                self->SetEmotionSafe("neutral");
-            }
+            self->SetEmotionSafe("neutral");
         };
         revert_args.arg = this;
         revert_args.dispatch_method = ESP_TIMER_TASK;
