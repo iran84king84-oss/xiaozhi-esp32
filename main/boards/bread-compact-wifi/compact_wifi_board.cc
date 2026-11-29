@@ -1,6 +1,7 @@
 #include "wifi_board.h"
 #include "codecs/no_audio_codec.h"
 #include "display/oled_display.h"
+#include "display/eyes_display.h"
 #include "system_reset.h"
 #include "application.h"
 #include "button.h"
@@ -11,15 +12,21 @@
 #include "assets/lang_config.h"
 
 #include <esp_log.h>
+#include <esp_timer.h>
+#include <driver/gpio.h>
 #include <driver/i2c_master.h>
 #include <esp_lcd_panel_ops.h>
 #include <esp_lcd_panel_vendor.h>
+#include <atomic>
 
 #ifdef SH1106
 #include <esp_lcd_panel_sh1106.h>
 #endif
 
 #define TAG "CompactWifiBoard"
+
+// بعد از آخرین لمس، این مدت صبر می‌کنیم تا تعداد لمس‌ها مشخص شود
+#define TOUCH_TAP_WINDOW_US (400 * 1000)
 
 class CompactWifiBoard : public WifiBoard {
 private:
@@ -31,6 +38,12 @@ private:
     Button touch_button_;
     Button volume_up_button_;
     Button volume_down_button_;
+
+    // وضعیت تشخیص ژست لمسی
+    esp_timer_handle_t tap_timer_ = nullptr;
+    esp_timer_handle_t revert_timer_ = nullptr;  // برگشت به چشم عادی بعد از لمس
+    std::atomic<int> tap_count_{0};
+    std::atomic<bool> long_pressed_{false};
 
     void InitializeDisplayI2c() {
         i2c_master_bus_config_t bus_config = {
@@ -97,17 +110,112 @@ private:
         ESP_LOGI(TAG, "Turning display on");
         ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel_, true));
 
-        display_ = new OledDisplay(panel_io_, panel_, DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
+        // فقط چشم‌های متحرک (بدون LVGL و بدون متن)
+        display_ = new EyesDisplay(panel_, DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
+    }
+
+    void SetEmotionSafe(const char* emotion) {
+        auto display = GetDisplay();
+        if (display != nullptr) {
+            display->SetEmotion(emotion);
+        }
+    }
+
+    // حالت چشم ناشی از لمس را ۳ ثانیه نگه می‌دارد، بعد (اگر دستگاه بیکار بود) به عادی برمی‌گرداند
+    void TouchEmotion(const char* emotion) {
+        SetEmotionSafe(emotion);
+        if (revert_timer_ != nullptr) {
+            esp_timer_stop(revert_timer_);
+            esp_timer_start_once(revert_timer_, 3000 * 1000);
+        }
+    }
+
+    // اجرای ژست بعد از مشخص شدن تعداد لمس‌ها
+    void HandleTaps(int taps) {
+        ESP_LOGI(TAG, "Touch gesture: %d tap(s)", taps);
+        switch (taps) {
+        case 1:
+            TouchEmotion("happy");
+            break;
+        case 2: {
+            auto& app = Application::GetInstance();
+            auto state = app.GetDeviceState();
+            // فقط در حالت‌های عادی مکالمه را toggle کن.
+            // در حالت Wi-Fi config / Activating / Starting این کار
+            // ممکن است وارد Audio Testing شود (پخش مستقیم میکروفون).
+            if (state == kDeviceStateIdle ||
+                state == kDeviceStateListening ||
+                state == kDeviceStateSpeaking) {
+                app.ToggleChatState();
+            } else {
+                ESP_LOGW(TAG, "Double tap ignored, device state = %d", (int)state);
+            }
+            break;
+        }
+        case 3:
+            TouchEmotion("surprised");
+            break;
+        default:
+            break;
+        }
+    }
+
+    void InitializeTouchButton() {
+        esp_timer_create_args_t timer_args = {};
+        timer_args.callback = [](void* arg) {
+            auto self = static_cast<CompactWifiBoard*>(arg);
+            int taps = self->tap_count_.exchange(0);
+            if (taps > 0) {
+                self->HandleTaps(taps);
+            }
+        };
+        timer_args.arg = this;
+        timer_args.dispatch_method = ESP_TIMER_TASK;
+        timer_args.name = "touch_taps";
+        ESP_ERROR_CHECK(esp_timer_create(&timer_args, &tap_timer_));
+
+        // بعد از ۳ ثانیه چشم‌ها به حالت عادی برمی‌گردند (فقط اگر دستگاه بیکار باشد،
+        // تا وسط صحبت کردن یا گوش دادن حالت چشم را خراب نکند)
+        esp_timer_create_args_t revert_args = {};
+        revert_args.callback = [](void* arg) {
+            auto self = static_cast<CompactWifiBoard*>(arg);
+            if (Application::GetInstance().GetDeviceState() == kDeviceStateIdle) {
+                self->SetEmotionSafe("neutral");
+            }
+        };
+        revert_args.arg = this;
+        revert_args.dispatch_method = ESP_TIMER_TASK;
+        revert_args.name = "touch_revert";
+        ESP_ERROR_CHECK(esp_timer_create(&revert_args, &revert_timer_));
+
+        touch_button_.OnPressDown([this]() {
+            long_pressed_ = false;
+            ESP_LOGI(TAG, "Touch: press down (GPIO level=%d)", gpio_get_level(TOUCH_BUTTON_GPIO));
+        });
+
+        touch_button_.OnPressUp([this]() {
+            ESP_LOGI(TAG, "Touch: press up (GPIO level=%d)", gpio_get_level(TOUCH_BUTTON_GPIO));
+            if (long_pressed_) {
+                // رها کردن بعد از نگه داشتن طولانی، لمس شمرده نمی‌شود
+                long_pressed_ = false;
+                return;
+            }
+            tap_count_++;
+            esp_timer_stop(tap_timer_);
+            esp_timer_start_once(tap_timer_, TOUCH_TAP_WINDOW_US);
+        });
+
+        // نگه داشتن ۳ ثانیه: چشم‌های ناراحت
+        touch_button_.OnLongPress([this]() {
+            ESP_LOGI(TAG, "Touch: long press");
+            long_pressed_ = true;
+            tap_count_ = 0;
+            esp_timer_stop(tap_timer_);
+            TouchEmotion("sad");
+        });
     }
 
     void InitializeButtons() {
-        touch_button_.OnPressDown([]() {
-    ESP_LOGI(TAG, "TOUCH DOWN");
-});
-
-touch_button_.OnPressUp([]() {
-    ESP_LOGI(TAG, "TOUCH UP");
-});
         boot_button_.OnClick([this]() {
             auto& app = Application::GetInstance();
             if (app.GetDeviceState() == kDeviceStateStarting) {
@@ -116,31 +224,9 @@ touch_button_.OnPressUp([]() {
             }
             app.ToggleChatState();
         });
-       // لمس کوتاه: چشم های خوشحال
-touch_button_.OnClick([this]() {
-    if (GetDisplay() != nullptr) {
-        GetDisplay()->SetEmotion("happy");
-    }
-});
 
-// دو لمس: شروع یا توقف مکالمه
-touch_button_.OnDoubleClick([this]() {
-    ESP_LOGI(TAG, "DOUBLE CLICK DETECTED");
-    Application::GetInstance().ToggleChatState();
-});
-// سه لمس: چشم های متعجب
-touch_button_.OnMultipleClick([this]() {
-    if (GetDisplay() != nullptr) {
-        GetDisplay()->SetEmotion("sad");
-    }
-}, 3);
+        InitializeTouchButton();
 
-// نگه داشتن بیش از ۲ ثانیه: چشم های ناراحت
-touch_button_.OnLongPress([this]() {
-    if (GetDisplay() != nullptr) {
-        GetDisplay()->SetEmotion("angry");
-    }
-});
         volume_up_button_.OnClick([this]() {
             auto codec = GetAudioCodec();
             auto volume = codec->output_volume() + 10;
@@ -180,7 +266,7 @@ touch_button_.OnLongPress([this]() {
 public:
     CompactWifiBoard() :
         boot_button_(BOOT_BUTTON_GPIO),
-        touch_button_(TOUCH_BUTTON_GPIO, true,4000),
+        touch_button_(TOUCH_BUTTON_GPIO, true, 3000),
         volume_up_button_(VOLUME_UP_BUTTON_GPIO),
         volume_down_button_(VOLUME_DOWN_BUTTON_GPIO) {
         InitializeDisplayI2c();
