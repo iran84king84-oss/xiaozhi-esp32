@@ -32,6 +32,7 @@ public:
 
     void SetEmotion(const char* emotion) override {
         look_ = MapEmotion(emotion);
+        return true;
     }
 
 private:
