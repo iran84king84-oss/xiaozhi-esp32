@@ -30,7 +30,7 @@ public:
         xTaskCreate(&EyesDisplay::TaskEntry, "eyes", 4096, this, 2, nullptr);
     }
 
-    void SetEmotion(const char* emotion) override {
+    bool SetEmotion(const char* emotion) override {
         look_ = MapEmotion(emotion);
         return true;
     }
