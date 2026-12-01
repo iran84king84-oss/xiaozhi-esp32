@@ -215,7 +215,4 @@ void Render(int look, float open, int gx, int gy) {
     // دهان
     DrawSmile(64, 51 + gy);
 }
-   
-        }
-    }
 };
