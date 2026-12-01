@@ -140,7 +140,7 @@ private:
         });
 
         // سنسور لمسی GPIO4: تغییر حالت چشم‌ها
-        touch_button_.OnClick([this]() {
+        touch_button_.OnPressDown([this]() {
 
             static const char* expressions[] = {
                 "neutral",
@@ -183,7 +183,7 @@ public:
 
     CompactWifiBoard() :
         boot_button_(BOOT_BUTTON_GPIO),
-        touch_button_(TOUCH_BUTTON_GPIO),
+        touch_button_(TOUCH_BUTTON_GPIO, true),
         asr_button_(ASR_BUTTON_GPIO) {
 
         InitializeDisplayI2c();
