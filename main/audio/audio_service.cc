@@ -252,11 +252,15 @@ void AudioService::AudioInputTask() {
                                                   AS_EVENT_AUDIO_PROCESSOR_RUNNING;
 
     while (true) {
-        EventBits_t bits = xEventGroupWaitBits(
-              event_group_, kAudioInputActiveBits |
-              AS_EVENT_AUDIO_INPUT_STOP_REQUEST |
-              AS_EVENT_MICROPHONE_CHANGED, pdFALSE,
-
+       EventBits_t bits = xEventGroupWaitBits(
+    event_group_,
+    kAudioInputActiveBits |
+    AS_EVENT_AUDIO_INPUT_STOP_REQUEST |
+    AS_EVENT_MICROPHONE_CHANGED,
+    pdFALSE,
+    pdFALSE,
+    portMAX_DELAY
+);
         if (service_stopped_.load()) {
             // ADC continuous mode keeps its hardware mutex from start until stop,
             // so the input task that started it must also stop it before exiting.
