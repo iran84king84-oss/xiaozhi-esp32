@@ -1,6 +1,6 @@
 {
     "type": "bread-compact-esp32",
-    "target": "esp32",
+    "target": "esp32s3",
     "builds": [
         {
             "name": "bread-compact-esp32",
