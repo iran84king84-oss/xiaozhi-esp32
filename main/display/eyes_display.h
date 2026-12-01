@@ -128,91 +128,60 @@ private:
         }
     }
 
- // ---------- چشم‌های خطی سفید با داخل سیاه ----------
-
-static constexpr int kEyeW = 42;
-static constexpr int kEyeH = 28;
-
-// رسم دایره سفید
-void DrawCircle(int cx, int cy, int r) {
+// مردمک سیاه متحرک
+void DrawPupil(int cx, int cy, int r) {
     for (int y = -r; y <= r; y++) {
         for (int x = -r; x <= r; x++) {
             if (x * x + y * y <= r * r)
-                Px(cx + x, cy + y, true);
+                Px(cx + x, cy + y, false);
         }
     }
 }
-
-// رسم خط سفید
-void DrawLine(int x1, int y1, int x2, int y2) {
-    int steps = std::max(abs(x2 - x1), abs(y2 - y1));
-    for (int i = 0; i <= steps; i++) {
-        float t = steps ? (float)i / steps : 0;
-        int x = x1 + (int)((x2 - x1) * t);
-        int y = y1 + (int)((y2 - y1) * t);
-        Px(x, y, true);
-        Px(x, y + 1, true);
-    }
-}
-
-// چشم با حاشیه سفید و فضای داخلی سیاه
-void DrawEye(int cx, int cy, int h, int pupilX = 0) {
-    h = std::max(10, h);
-
-    int x = cx - kEyeW / 2;
-    int y = cy - h / 2;
-
-    FillRoundRect(x, y, kEyeW, h, 11, true);
-
-    // داخل چشم سیاه
-    FillRoundRect(x + 2, y + 2, kEyeW - 4,
-                  h - 4, 9, false);
-
-    // مردمک سفید
-    DrawCircle(cx + pupilX, cy, 4);
-}
-
-// ابروها
-void DrawEyebrows(int lx, int rx, int y) {
-    DrawLine(lx - 14, y, lx + 12, y - 2);
-    DrawLine(rx - 12, y - 2, rx + 14, y);
-}
-
-// لبخند سفید
-void DrawSmile(int cx, int y) {
-    for (int x = -11; x <= 11; x++) {
-        int yy = y + (x * x) / 35;
-        Px(cx + x, yy, true);
-        Px(cx + x, yy + 1, true);
-    }
-}
-
 void Render(int look, float open, int gx, int gy) {
     std::fill(fb_.begin(), fb_.end(), 0);
 
-    const int cy = 32 + gy;
-    const int lx = 40 + gx;
-    const int rx = 88 + gx;
+    const int cy = height_ / 2 + gy;
+    const int lx = width_ / 2 - 24;
+    const int rx = width_ / 2 + 24;
 
-    int eyeHeight = (int)(kEyeH * open);
+    switch (look) {
+    case kHappy:
+        ArchEye(lx, cy);
+        ArchEye(rx, cy);
+        break;
 
-    if (look == kSurprised)
-        eyeHeight = 32;
+    case kSad:
+        SlantedEye(lx, cy + 4, true, false, open);
+        SlantedEye(rx, cy + 4, false, false, open);
+        break;
 
-    if (look == kSleepy)
-        eyeHeight = 13;
+    case kAngry:
+        SlantedEye(lx, cy, true, true, open);
+        SlantedEye(rx, cy, false, true, open);
+        break;
 
-    if (look == kHappy)
-        eyeHeight = 19;
+    case kSurprised:
+        Ring(lx, cy, 18, 7);
+        Ring(rx, cy, 18, 7);
+        break;
 
-    // چشم‌ها
-    DrawEye(lx, cy, eyeHeight);
-    DrawEye(rx, cy, eyeHeight);
+    case kSleepy:
+        NormalEye(lx, cy + 6, 10);
+        NormalEye(rx, cy + 6, 10);
+        break;
 
-    // ابروها
-    DrawEyebrows(lx, rx, 13 + gy);
+    case kWink:
+        NormalEye(lx, cy, (int)(kEyeH * open));
+        FillRoundRect(rx - kEyeW / 2, cy - 2, kEyeW, 4, 2);
+        DrawPupil(lx + gx, cy, 4);
+        break;
 
-    // دهان
-    DrawSmile(64, 51 + gy);
+    default:
+        NormalEye(lx, cy, (int)(kEyeH * open));
+        NormalEye(rx, cy, (int)(kEyeH * open));
+
+        DrawPupil(lx + gx, cy, 4);
+        DrawPupil(rx + gx, cy, 4);
+        break;
+    }
 }
-};
