@@ -165,16 +165,22 @@ private:
             }
         });
 
-        // سنسور GPIO18: فرمان بیدارباش
-        asr_button_.OnClick([this]() {
-            ESP_LOGI(TAG, "Wake word button pressed");
+        // GPIO18: روشن و خاموش کردن میکروفون
+asr_button_.OnClick([this]() {
+    static bool mic_enabled = true;
 
-            std::string wake_word = "你好小智";
+    mic_enabled = !mic_enabled;
 
-            Application::GetInstance().WakeWordInvoke(wake_word);
-        });
+    auto& app = Application::GetInstance();
+    app.GetAudioService().SetMicrophoneEnabled(mic_enabled);
+
+    if (display_ != nullptr) {
+        static_cast<EyesDisplay*>(display_)->SetMicrophoneEnabled(mic_enabled);
     }
 
+    ESP_LOGI(TAG, "Microphone: %s",
+             mic_enabled ? "ON" : "OFF");
+});
     void InitializeTools() {
         static LampController lamp(LAMP_GPIO);
     }
