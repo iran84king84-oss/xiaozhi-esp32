@@ -215,43 +215,7 @@ void Render(int look, float open, int gx, int gy) {
     // دهان
     DrawSmile(64, 51 + gy);
 }
-    void Render(int look, float open, int gx, int gy) {
-        std::fill(fb_.begin(), fb_.end(), 0);
-        const int cy = height_ / 2 + gy;
-        const int lx = width_ / 2 - 24 + gx;
-        const int rx = width_ / 2 + 24 + gx;
-
-        switch (look) {
-        case kHappy:
-            ArchEye(lx, cy);
-            ArchEye(rx, cy);
-            break;
-        case kSad:
-            SlantedEye(lx, cy + 4, true, false, open);
-            SlantedEye(rx, cy + 4, false, false, open);
-            break;
-        case kAngry:
-            SlantedEye(lx, cy, true, true, open);
-            SlantedEye(rx, cy, false, true, open);
-            break;
-        case kSurprised:
-            Ring(lx, cy, 18, 7);
-            Ring(rx, cy, 18, 7);
-            break;
-        case kSleepy:
-            NormalEye(lx, cy + 6, 10);
-            NormalEye(rx, cy + 6, 10);
-            break;
-        case kWink:
-            NormalEye(lx, cy, (int)(kEyeH * open));
-            FillRoundRect(rx - kEyeW / 2, cy - 2, kEyeW, 4, 2);
-            break;
-        case kThinking:
-        case kNeutral:
-        default:
-            NormalEye(lx, cy, (int)(kEyeH * open));
-            NormalEye(rx, cy, (int)(kEyeH * open));
-            break;
+   
         }
     }
 };
