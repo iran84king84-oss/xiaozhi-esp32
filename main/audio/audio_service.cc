@@ -197,6 +197,9 @@ void AudioService::Stop() {
 }
 
 bool AudioService::ReadAudioData(std::vector<int16_t>& data, int sample_rate, int samples) {
+    if (!microphone_enabled_.load()) {
+    return false;
+}
     if (!codec_->input_enabled()) {
         esp_timer_stop(audio_power_timer_);
         esp_timer_start_periodic(audio_power_timer_, AUDIO_POWER_CHECK_INTERVAL_MS * 1000);
@@ -250,8 +253,9 @@ void AudioService::AudioInputTask() {
 
     while (true) {
         EventBits_t bits = xEventGroupWaitBits(
-            event_group_, kAudioInputActiveBits | AS_EVENT_AUDIO_INPUT_STOP_REQUEST, pdFALSE,
-            pdFALSE, portMAX_DELAY);
+              event_group_, kAudioInputActiveBits |
+              AS_EVENT_AUDIO_INPUT_STOP_REQUEST |
+              AS_EVENT_MICROPHONE_CHANGED, pdFALSE,
 
         if (service_stopped_.load()) {
             // ADC continuous mode keeps its hardware mutex from start until stop,
@@ -261,7 +265,17 @@ void AudioService::AudioInputTask() {
             }
             break;
         }
+if (bits & AS_EVENT_MICROPHONE_CHANGED) {
+    xEventGroupClearBits(event_group_, AS_EVENT_MICROPHONE_CHANGED);
+}
 
+if (!microphone_enabled_.load()) {
+    if (codec_->input_enabled()) {
+        codec_->EnableInput(false);
+    }
+    vTaskDelay(pdMS_TO_TICKS(50));
+    continue;
+}
         if (bits & AS_EVENT_AUDIO_INPUT_STOP_REQUEST) {
             xEventGroupClearBits(event_group_, AS_EVENT_AUDIO_INPUT_STOP_REQUEST);
 
