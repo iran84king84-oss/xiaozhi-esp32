@@ -36,14 +36,9 @@ private:
     Display* display_ = nullptr;
     Button boot_button_;
     Button touch_button_;
+    Button asr_button_;
     Button volume_up_button_;
     Button volume_down_button_;
-
-    // وضعیت تشخیص ژست لمسی
-    esp_timer_handle_t tap_timer_ = nullptr;
-    esp_timer_handle_t revert_timer_ = nullptr;  // برگشت به چشم عادی بعد از لمس
-    std::atomic<int> tap_count_{0};
-    std::atomic<bool> long_pressed_{false};
 
     void InitializeDisplayI2c() {
         i2c_master_bus_config_t bus_config = {
