@@ -128,37 +128,93 @@ private:
         }
     }
 
-    // ---------- شکل چشم‌ها ----------
-    static constexpr int kEyeW = 32;
-    static constexpr int kEyeH = 38;
+ // ---------- چشم‌های خطی سفید با داخل سیاه ----------
 
-    void NormalEye(int cx, int cy, int h) {
-        h = std::max(4, h);
-        FillRoundRect(cx - kEyeW / 2, cy - h / 2, kEyeW, h, std::min(12, h / 2));
-    }
+static constexpr int kEyeW = 42;
+static constexpr int kEyeH = 28;
 
-    void ArchEye(int cx, int cy) {
-        for (int dx = 0; dx < kEyeW; dx++) {
-            float t = (dx - (kEyeW - 1) / 2.0f) / (kEyeW / 2.0f);
-            int yb = cy + 6 - (int)(12.0f * (1.0f - t * t));
-            for (int k = 0; k < 7; k++) Px(cx - kEyeW / 2 + dx, yb + k, true);
+// رسم دایره سفید
+void DrawCircle(int cx, int cy, int r) {
+    for (int y = -r; y <= r; y++) {
+        for (int x = -r; x <= r; x++) {
+            if (x * x + y * y <= r * r)
+                Px(cx + x, cy + y, true);
         }
     }
+}
 
-    // پلک کج: برای ناراحت (angry=false) و عصبانی (angry=true)
-    void SlantedEye(int cx, int cy, bool is_left, bool angry, float open) {
-        int h = std::max(4, (int)(34 * open));
-        int top = cy - h / 2;
-        FillRoundRect(cx - kEyeW / 2, top, kEyeW, h, std::min(10, h / 2));
-        for (int dx = 0; dx < kEyeW; dx++) {
-            float f = dx / (float)(kEyeW - 1);       // 0 = چپ، 1 = راست
-            float inner = is_left ? f : 1.0f - f;    // 1 = سمت داخلی (نزدیک بینی)
-            float cut = angry ? inner : 1.0f - inner;
-            int n = (int)(cut * 16.0f * open);
-            for (int y = 0; y < n; y++) Px(cx - kEyeW / 2 + dx, top + y, false);
-        }
+// رسم خط سفید
+void DrawLine(int x1, int y1, int x2, int y2) {
+    int steps = std::max(abs(x2 - x1), abs(y2 - y1));
+    for (int i = 0; i <= steps; i++) {
+        float t = steps ? (float)i / steps : 0;
+        int x = x1 + (int)((x2 - x1) * t);
+        int y = y1 + (int)((y2 - y1) * t);
+        Px(x, y, true);
+        Px(x, y + 1, true);
     }
+}
 
+// چشم با حاشیه سفید و فضای داخلی سیاه
+void DrawEye(int cx, int cy, int h, int pupilX = 0) {
+    h = std::max(10, h);
+
+    int x = cx - kEyeW / 2;
+    int y = cy - h / 2;
+
+    FillRoundRect(x, y, kEyeW, h, 11, true);
+
+    // داخل چشم سیاه
+    FillRoundRect(x + 2, y + 2, kEyeW - 4,
+                  h - 4, 9, false);
+
+    // مردمک سفید
+    DrawCircle(cx + pupilX, cy, 4);
+}
+
+// ابروها
+void DrawEyebrows(int lx, int rx, int y) {
+    DrawLine(lx - 14, y, lx + 12, y - 2);
+    DrawLine(rx - 12, y - 2, rx + 14, y);
+}
+
+// لبخند سفید
+void DrawSmile(int cx, int y) {
+    for (int x = -11; x <= 11; x++) {
+        int yy = y + (x * x) / 35;
+        Px(cx + x, yy, true);
+        Px(cx + x, yy + 1, true);
+    }
+}
+
+void Render(int look, float open, int gx, int gy) {
+    std::fill(fb_.begin(), fb_.end(), 0);
+
+    const int cy = 32 + gy;
+    const int lx = 40 + gx;
+    const int rx = 88 + gx;
+
+    int eyeHeight = (int)(kEyeH * open);
+
+    if (look == kSurprised)
+        eyeHeight = 32;
+
+    if (look == kSleepy)
+        eyeHeight = 13;
+
+    if (look == kHappy)
+        eyeHeight = 19;
+
+    // چشم‌ها
+    DrawEye(lx, cy, eyeHeight);
+    DrawEye(rx, cy, eyeHeight);
+
+    // ابروها
+    DrawEyebrows(lx, rx, 13 + gy);
+
+    // دهان
+    DrawSmile(64, 51 + gy);
+}
     void Render(int look, float open, int gx, int gy) {
         std::fill(fb_.begin(), fb_.end(), 0);
         const int cy = height_ / 2 + gy;
