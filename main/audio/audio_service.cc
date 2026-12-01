@@ -16,7 +16,7 @@
             (esp_opus_dec_frame_duration_t)AS_OPUS_GET_FRAME_DRU_ENUM(_frame_duration_ms), \
         .self_delimited = false,                                                           \
     }
-
+#define AS_EVENT_MICROPHONE_CHANGED (1 << 5)
 #if CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32P4 || CONFIG_IDF_TARGET_ESP32S31
 #include "engines/afe_audio_engine.h"
 #else
@@ -44,7 +44,11 @@ AudioService::~AudioService() {
         esp_ae_rate_cvt_close(output_resampler_);
     }
 }
-
+void AudioService::SetMicrophoneEnabled(bool enable) {
+    microphone_enabled_.store(enable);
+    xEventGroupSetBits(event_group_, AS_EVENT_MICROPHONE_CHANGED);
+    ESP_LOGI(TAG, "Microphone %s", enable ? "ON" : "OFF");
+}
 void AudioService::Initialize(AudioCodec* codec) {
     codec_ = codec;
     codec_->Start();
