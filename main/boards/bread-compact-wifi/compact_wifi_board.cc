@@ -152,7 +152,7 @@ private:
                 "excited"
             };
 
-            static int index = 0;
+            static int index = 1;
 
             if (display_ != nullptr) {
                 display_->SetEmotion(expressions[index]);
