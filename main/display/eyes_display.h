@@ -53,6 +53,7 @@ private:
         if (s == "sad" || s == "crying" || s == "embarrassed" || s == "confused") return kSad;
         if (s == "angry") return kAngry;
         if (s == "surprised" || s == "shocked") return kSurprised;
+        if (s == "excited") return kSurprised;
         if (s == "sleepy") return kSleepy;
         if (s == "winking") return kWink;
         if (s == "thinking") return kThinking;
