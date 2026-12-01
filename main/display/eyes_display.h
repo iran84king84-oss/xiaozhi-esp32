@@ -96,7 +96,7 @@ private:
         }
     }
 
-    // ---------- ابزارهای نقاشی ----------
+   // ---------- ابزارهای نقاشی ----------
     void Px(int x, int y, bool on) {
         if (x < 0 || y < 0 || x >= width_ || y >= height_) return;
         uint8_t& b = fb_[(y >> 3) * width_ + x];
@@ -110,78 +110,132 @@ private:
             int inset = 0;
             if (row < r) {
                 float dy = r - row - 0.5f;
-                inset = (int)ceilf(r - sqrtf(fmaxf(0.f, (float)(r * r) - dy * dy)));
-            } else if (row >= h - r) {
-                float dy = row - (h - r) + 0.5f;
-                inset = (int)ceilf(r - sqrtf(fmaxf(0.f, (float)(r * r) - dy * dy)));
+                inset = (int)ceilf(r - sqrtf(fmaxf(0.f, (float)(r*r) - dy*dy)));
+            } else if (row >= h-r) {
+                float dy = row - (h-r) + 0.5f;
+                inset = (int)ceilf(r - sqrtf(fmaxf(0.f, (float)(r*r) - dy*dy)));
             }
-            for (int col = inset; col < w - inset; col++) Px(x + col, y + row, on);
+            for (int col = inset; col < w-inset; col++)
+                Px(x+col, y+row, on);
         }
     }
 
     void Ring(int cx, int cy, int ro, int ri) {
         for (int y = -ro; y <= ro; y++) {
             for (int x = -ro; x <= ro; x++) {
-                int d2 = x * x + y * y;
-                if (d2 <= ro * ro && d2 >= ri * ri) Px(cx + x, cy + y, true);
+                int d2 = x*x + y*y;
+                if (d2 <= ro*ro && d2 >= ri*ri)
+                    Px(cx+x, cy+y, true);
             }
         }
     }
 
-// مردمک سیاه متحرک
-void DrawPupil(int cx, int cy, int r) {
-    for (int y = -r; y <= r; y++) {
-        for (int x = -r; x <= r; x++) {
-            if (x * x + y * y <= r * r)
-                Px(cx + x, cy + y, false);
+    // ---------- شکل چشم‌های قبلی ----------
+    static constexpr int kEyeW = 32;
+    static constexpr int kEyeH = 38;
+
+    void NormalEye(int cx, int cy, int h) {
+        h = std::max(4, h);
+        FillRoundRect(cx-kEyeW/2, cy-h/2, kEyeW, h,
+                      std::min(12, h/2));
+    }
+
+    void ArchEye(int cx, int cy) {
+        for (int dx = 0; dx < kEyeW; dx++) {
+            float t = (dx-(kEyeW-1)/2.0f)/(kEyeW/2.0f);
+            int yb = cy+6-(int)(12.0f*(1.0f-t*t));
+            for (int k = 0; k < 7; k++)
+                Px(cx-kEyeW/2+dx, yb+k, true);
         }
     }
-}
-void Render(int look, float open, int gx, int gy) {
-    std::fill(fb_.begin(), fb_.end(), 0);
 
-    const int cy = height_ / 2 + gy;
-    const int lx = width_ / 2 - 24;
-    const int rx = width_ / 2 + 24;
+    void SlantedEye(int cx, int cy, bool is_left,
+                    bool angry, float open) {
+        int h = std::max(4, (int)(34*open));
+        int top = cy-h/2;
+        FillRoundRect(cx-kEyeW/2, top, kEyeW, h,
+                      std::min(10, h/2));
 
-    switch (look) {
-    case kHappy:
-        ArchEye(lx, cy);
-        ArchEye(rx, cy);
-        break;
-
-    case kSad:
-        SlantedEye(lx, cy + 4, true, false, open);
-        SlantedEye(rx, cy + 4, false, false, open);
-        break;
-
-    case kAngry:
-        SlantedEye(lx, cy, true, true, open);
-        SlantedEye(rx, cy, false, true, open);
-        break;
-
-    case kSurprised:
-        Ring(lx, cy, 18, 7);
-        Ring(rx, cy, 18, 7);
-        break;
-
-    case kSleepy:
-        NormalEye(lx, cy + 6, 10);
-        NormalEye(rx, cy + 6, 10);
-        break;
-
-    case kWink:
-        NormalEye(lx, cy, (int)(kEyeH * open));
-        FillRoundRect(rx - kEyeW / 2, cy - 2, kEyeW, 4, 2);
-        DrawPupil(lx + gx, cy, 4);
-        break;
-
-    default:
-        NormalEye(lx, cy, (int)(kEyeH * open));
-        NormalEye(rx, cy, (int)(kEyeH * open));
-
-        DrawPupil(lx + gx, cy, 4);
-        DrawPupil(rx + gx, cy, 4);
-        break;
+        for (int dx = 0; dx < kEyeW; dx++) {
+            float f = dx/(float)(kEyeW-1);
+            float inner = is_left ? f : 1.0f-f;
+            float cut = angry ? inner : 1.0f-inner;
+            int n = (int)(cut*16.0f*open);
+            for (int y = 0; y < n; y++)
+                Px(cx-kEyeW/2+dx, top+y, false);
+        }
     }
-}
+
+    // ---------- مردمک سیاه متحرک ----------
+    void DrawPupil(int cx, int cy, int r) {
+        for (int y = -r; y <= r; y++) {
+            for (int x = -r; x <= r; x++) {
+                if (x*x+y*y <= r*r)
+                    Px(cx+x, cy+y, false);
+            }
+        }
+    }
+
+    void Render(int look, float open, int gx, int gy) {
+        std::fill(fb_.begin(), fb_.end(), 0);
+
+        const int cy = height_/2 + gy;
+        const int lx = width_/2 - 24;
+        const int rx = width_/2 + 24;
+
+        // حرکت مردمک فقط در محدوده چشم
+        int pupilOffset = std::max(-6, std::min(6, gx));
+
+        switch (look) {
+        case kHappy:
+            ArchEye(lx, cy);
+            ArchEye(rx, cy);
+            break;
+
+        case kSad:
+            SlantedEye(lx, cy+4, true, false, open);
+            SlantedEye(rx, cy+4, false, false, open);
+            if (open > 0.35f) {
+                DrawPupil(lx+pupilOffset, cy+4, 4);
+                DrawPupil(rx+pupilOffset, cy+4, 4);
+            }
+            break;
+
+        case kAngry:
+            SlantedEye(lx, cy, true, true, open);
+            SlantedEye(rx, cy, false, true, open);
+            if (open > 0.35f) {
+                DrawPupil(lx+pupilOffset, cy, 4);
+                DrawPupil(rx+pupilOffset, cy, 4);
+            }
+            break;
+
+        case kSurprised:
+            Ring(lx, cy, 18, 7);
+            Ring(rx, cy, 18, 7);
+            break;
+
+        case kSleepy:
+            NormalEye(lx, cy+6, 10);
+            NormalEye(rx, cy+6, 10);
+            break;
+
+        case kWink:
+            NormalEye(lx, cy, (int)(kEyeH*open));
+            FillRoundRect(rx-kEyeW/2, cy-2, kEyeW, 4, 2);
+            if (open > 0.35f)
+                DrawPupil(lx+pupilOffset, cy, 4);
+            break;
+
+        default:
+            NormalEye(lx, cy, (int)(kEyeH*open));
+            NormalEye(rx, cy, (int)(kEyeH*open));
+
+            if (open > 0.35f) {
+                DrawPupil(lx+pupilOffset, cy, 4);
+                DrawPupil(rx+pupilOffset, cy, 4);
+            }
+            break;
+        }
+    }
+};
