@@ -116,18 +116,28 @@ private:
             std::string wake_word="你好小智";
             Application::GetInstance().WakeWordInvoke(wake_word);
         });
-touch_button_.OnDoubleClick([this]() {
-    auto& app = Application::GetInstance();
+touch_button_.OnClick([this]() {
+    static const char* expressions[] = {
+        "neutral",
+        "happy",
+        "surprised",
+        "sad",
+        "angry",
+        "sleepy",
+        "excited"
+    };
 
-    ESP_LOGI(TAG, "Touch double click");
+    static int expression_index = 0;
 
-    gpio_set_level(BUILTIN_LED_GPIO, 1);
-    app.ToggleChatState();
-});
-       
-     
+    if (display_ != nullptr) {
+        display_->SetEmotion(expressions[expression_index]);
+
+        expression_index++;
+        if (expression_index >= 7) {
+            expression_index = 0;
+        }
     }
-
+});
     // 物联网初始化，添加对 AI 可见设备
     void InitializeTools() {
         static LampController lamp(LAMP_GPIO);
