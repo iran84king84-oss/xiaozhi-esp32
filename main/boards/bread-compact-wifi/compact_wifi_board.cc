@@ -181,6 +181,7 @@ asr_button_.OnClick([this]() {
     ESP_LOGI(TAG, "Microphone: %s",
              mic_enabled ? "ON" : "OFF");
 });
+    }
     void InitializeTools() {
         static LampController lamp(LAMP_GPIO);
     }
