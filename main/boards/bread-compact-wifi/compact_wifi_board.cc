@@ -115,20 +115,28 @@ private:
             display->SetEmotion(emotion);
         }
     }
+void InitializeTouchButton() {
+    touch_button_.OnClick([this]() {
+        static const char* expressions[] = {
+            "neutral",
+            "happy",
+            "surprised",
+            "sad",
+            "angry",
+            "sleepy",
+            "excited"
+        };
 
-    // حالت چشم ناشی از لمس را ۳ ثانیه نگه می‌دارد، بعد (اگر دستگاه بیکار بود) به عادی برمی‌گرداند
+        static int index = 0;
 
- touch_button_.OnClick([this]() {
-    static const char* expressions[] = {
-        "neutral",
-        "happy",
-        "surprised",
-        "sad",
-        "angry",
-        "sleepy",
-        "excited"
-    };
+        SetEmotionSafe(expressions[index]);
 
+        index++;
+        if (index >= 7) {
+            index = 0;
+        }
+    });
+}
     static int expression_index = 0;
 
     if (display_ != nullptr) {
