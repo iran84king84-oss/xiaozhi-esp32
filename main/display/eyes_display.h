@@ -34,14 +34,16 @@ public:
         look_ = MapEmotion(emotion);
         return true;
     }
-
+void SetMicrophoneEnabled(bool enabled) {
+    microphone_enabled_.store(enabled);
+}
 private:
     esp_lcd_panel_handle_t panel_;
     int width_;
     int height_;
     std::vector<uint8_t> fb_;  // فریم‌بافر ۱ بیتی، چیدمان صفحه‌ای SSD1306
     std::atomic<int> look_{kNeutral};
-
+    std::atomic<bool> microphone_enabled_{true};
     static int MapEmotion(const char* e) {
         if (e == nullptr) return kNeutral;
         std::string s(e);
@@ -175,7 +177,33 @@ private:
             }
         }
     }
+void DrawMicrophoneIcon() {
+    // بدنه میکروفون
+    FillRoundRect(117, 2, 5, 7, 2, true);
 
+    // پایه میکروفون
+    for (int y = 7; y <= 10; y++) {
+        Px(116, y, true);
+        Px(122, y, true);
+    }
+
+    // پایه عمودی
+    for (int y = 10; y <= 12; y++) {
+        Px(119, y, true);
+    }
+
+    // خط زیر میکروفون
+    for (int x = 116; x <= 122; x++) {
+        Px(x, 12, true);
+    }
+
+    // علامت ضربدر در حالت خاموش
+    if (!microphone_enabled_.load()) {
+        for (int i = 0; i < 13; i++) {
+            Px(113 + i, 1 + i, true);
+        }
+    }
+}
     void Render(int look, float open, int gx, int gy) {
         std::fill(fb_.begin(), fb_.end(), 0);
 
@@ -237,5 +265,6 @@ private:
             }
             break;
         }
+  DrawMicrophoneIcon();
     }
 };
