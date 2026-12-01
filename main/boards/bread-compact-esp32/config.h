@@ -30,7 +30,7 @@
 
 #define BOOT_BUTTON_GPIO        GPIO_NUM_0
 #define TOUCH_BUTTON_GPIO       GPIO_NUM_4
-#define ASR_BUTTON_GPIO         GPIO_NUM_NC
+#define ASR_BUTTON_GPIO         GPIO_NUM_18
 #define BUILTIN_LED_GPIO        GPIO_NUM_2
 
 #define ML307_RX_PIN            GPIO_NUM_16
@@ -53,6 +53,6 @@
 
 
 // A MCP Test: Control a lamp
-#define LAMP_GPIO GPIO_NUM_18
+#define LAMP_GPIO GPIO_NUM_NC
 
 #endif // _BOARD_CONFIG_H_
