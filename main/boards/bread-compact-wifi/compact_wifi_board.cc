@@ -168,11 +168,19 @@ private:
         // GPIO18: روشن و خاموش کردن میکروفون
 asr_button_.OnClick([this]() {
     static bool mic_enabled = true;
-
     mic_enabled = !mic_enabled;
 
     auto& app = Application::GetInstance();
-    app.GetAudioService().SetMicrophoneEnabled(mic_enabled);
+    auto& audio = app.GetAudioService();
+
+    audio.SetMicrophoneEnabled(mic_enabled);
+
+    if (mic_enabled) {
+        // اگر ربات در حالت انتظار است، تشخیص کلمه بیدارباش را فعال کن
+        if (app.GetDeviceState() == kDeviceStateIdle) {
+            audio.EnableWakeWordDetection(true);
+        }
+    }
 
     if (display_ != nullptr) {
         static_cast<EyesDisplay*>(display_)->SetMicrophoneEnabled(mic_enabled);
@@ -181,7 +189,6 @@ asr_button_.OnClick([this]() {
     ESP_LOGI(TAG, "Microphone: %s",
              mic_enabled ? "ON" : "OFF");
 });
-    }
     void InitializeTools() {
         static LampController lamp(LAMP_GPIO);
     }
