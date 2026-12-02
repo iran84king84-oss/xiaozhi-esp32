@@ -135,7 +135,7 @@ private:
 
     // ---------- شکل چشم‌های قبلی ----------
     static constexpr int kEyeW = 32;
-    static constexpr int kEyeH = 38;
+    static constexpr int kEyeH = 32;
 
     void NormalEye(int cx, int cy, int h) {
         h = std::max(4, h);
