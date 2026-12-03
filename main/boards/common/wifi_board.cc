@@ -132,9 +132,21 @@ void WifiBoard::OnNetworkEvent(NetworkEvent event, const std::string& data) {
         case NetworkEvent::Connecting:
             ESP_LOGI(TAG, "WiFi connecting to %s", data.c_str());
             break;
-        case NetworkEvent::Disconnected:
-            ESP_LOGW(TAG, "WiFi disconnected");
-            break;
+       case NetworkEvent::Disconnected:
+    ESP_LOGW(TAG, "WiFi disconnected");
+
+    if (!in_config_mode_ &&
+        !WifiManager::GetInstance().IsConfigMode() &&
+        !esp_timer_is_active(connect_timer_)) {
+
+        ESP_LOGI(TAG, "Waiting 10 seconds for WiFi reconnection");
+
+        esp_timer_start_once(
+            connect_timer_,
+            CONNECT_TIMEOUT_SEC * 1000000ULL
+        );
+    }
+    break;
         case NetworkEvent::WifiConfigModeEnter:
             ESP_LOGI(TAG, "WiFi config mode entered");
             in_config_mode_ = true;
