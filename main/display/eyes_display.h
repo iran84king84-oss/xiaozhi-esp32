@@ -135,7 +135,7 @@ private:
 
     // ---------- شکل چشم‌های قبلی ----------
     static constexpr int kEyeW = 32;
-    static constexpr int kEyeH = 24;
+    static constexpr int kEyeH = 20;
 
     void NormalEye(int cx, int cy, int h) {
         h = std::max(4, h);
@@ -154,7 +154,7 @@ private:
 
     void SlantedEye(int cx, int cy, bool is_left,
                     bool angry, float open) {
-        int h = std::max(4, (int)(34*open));
+        int h = std::max(4, (int)(28*open));
         int top = cy-h/2;
         FillRoundRect(cx-kEyeW/2, top, kEyeW, h,
                       std::min(10, h/2));
