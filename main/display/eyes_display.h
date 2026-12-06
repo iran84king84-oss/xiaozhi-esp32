@@ -257,8 +257,8 @@ void DrawMicrophoneIcon() {
             break;
 
         default:
-            NormalEye(lx, cy, (int)(kEyeH*open));
-            NormalEye(rx, cy, (int)(kEyeH*open));
+            NormalEye(lx, cy, (int)(16*open));
+            NormalEye(rx, cy, (int)(16*open));
 
             if (open > 0.35f) {
                 DrawPupil(lx+pupilOffset, cy, 4);
