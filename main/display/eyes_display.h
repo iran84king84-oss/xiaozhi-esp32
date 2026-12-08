@@ -240,8 +240,8 @@ void DrawMicrophoneIcon() {
             break;
 
         case kSurprised:
-            Ring(lx, cy, 18, 7);
-            Ring(rx, cy, 18, 7);
+            Ring(lx, cy, 15, 7);
+            Ring(rx, cy, 15, 7);
             break;
 
         case kSleepy:
@@ -257,8 +257,8 @@ void DrawMicrophoneIcon() {
             break;
 
         default:
-            NormalEye(lx, cy, (int)(16*open));
-            NormalEye(rx, cy, (int)(16*open));
+            NormalEye(lx, cy, (int)(19*open));
+            NormalEye(rx, cy, (int)(19*open));
 
             if (open > 0.35f) {
                 DrawPupil(lx+pupilOffset, cy, 4);
